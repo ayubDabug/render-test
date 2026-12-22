@@ -1,0 +1,14 @@
+with creating the schema the use of the new mongoose.Schema and when following that schema later on like we have to use the exact same attributes or wont work, so name, phoneNumber for example would need to be the same in the backend logic when trying to post to it.
+some methods I dont really know like find, findById, and save, also the concept of creating a new row I think it is based on the table is a little wonky for example: newPerson = new peopleDb() that creates a new row i guess? and later save it with newPerson.save() the constructor
+
+overall: I think I understand mostly everything I cant even think of what I dont know.
+
+======
+3 c. ERROR HANDLING
+the different error codes and meaning so, a properly formatted id that you cant find in database is 404, and is in the block of an else whilst a malformed input of id is caught by the catch sent to error handler middleware and sends a 400 status code, and otherwise the next(error) in error handler middleware defaults to expresses 500 internal server error
+the ending error handler middleware all next(error) go to it ok makes sense but the app.use(errorHandler) is our errorHandler? why is it needed if all error requests already go to the erorr middleware? what is exactly happening.
+some syntax hiccups with the database delete, and update routes, additionally the error handler middleware would be hard to remember how written I do understand that each request can have three paramters of req, res, next, and error handler middleware has 4 with an additional error object that you use to display some errors.
+
+
+====== 
+Validation and ESLint

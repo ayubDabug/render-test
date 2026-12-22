@@ -1,9 +1,11 @@
+require('dotenv').config()
 let express = require("express");
 let app = express();
 let PORT = process.env.PORT || 3001;
 let morgan = require('morgan');
 const cors = require('cors')
 
+let peopleDb = require('./models/People')
 
 app.use(cors())
 app.use(express.json());
@@ -22,65 +24,65 @@ app.use(morgan(':method :url :status :res[content-length] - :response-time ms :b
 
 
 
-let generateId = (max, min) => {
-  return Math.floor(Math.random() * (max - min + 1)) + min
-}
+// let generateId = (max, min) => {
+//   return Math.floor(Math.random() * (max - min + 1)) + min
+// }
 
-phonebook = [
-    { 
-      "id": "1",
-      "name": "Arto Hellas", 
-      "number": "040-123456"
-    },
-    { 
-      "id": "2",
-      "name": "Ada Lovelace", 
-      "number": "39-44-5323523"
-    },
-    { 
-      "id": "3",
-      "name": "Dan Abramov", 
-      "number": "12-43-234345"
-    },
-    { 
-      "id": "4",
-      "name": "Mary Poppendieck", 
-      "number": "39-23-6423122"
+
+
+app.get("/api/persons", (req, res, next) => {
+    peopleDb.find({}).then(result => {
+      res.json(result)
+    })
+    .catch(error => next(error))
+})
+
+app.get("/info", (req, res, next) => {
+    peopleDb.countDocuments({}).then(totalPeople => {
+          let requestTime = new Date().toISOString();
+          res.send(`Phonebook has info for ${totalPeople} people \n ${requestTime}`);
+    })
+    .catch(error => next(error))
+})
+
+
+app.get("/api/persons/:id", (req, res, next) => {
+    peopleDb.findById(req.params.id).then(result => {
+      if(result) {
+        res.json(result)
+      } else {
+        res.status(404).end() // valid id format no document to match 
+      }
+    })
+    .catch(error => next(error)) 
+})
+
+app.delete("/api/persons/:id", (req, res, next) => {
+    peopleDb.findByIdAndDelete(req.params.id).then(() => {
+      res.status(204).end()
+    })
+    .catch(error => next(error))
+  
+})
+
+app.put("/api/persons/:id", (req, res, next) => {
+  const {name, phoneNumber} = req.body
+  
+  peopleDb.findById(req.params.id)
+  .then(result => {
+    if(!result) {
+      res.status(404).end()
     }
-]
 
+    result.name = name
+    result.phoneNumber = phoneNumber
 
-app.get("/api/persons", (req, res) => {
-    res.json(phonebook);
+    result.save().then(r => {
+      res.json(r)
+    })
+  })
+  .catch(error => next(error))
 })
-
-app.get("/info", (req, res) => {
-    let totalPeople = phonebook.length
-    let requestTime = new Date().toISOString();
-    const combinationString = `Phonebook has info for ${totalPeople} people \n ${requestTime}`
-    res.send(combinationString)
-})
-
-
-app.get("/api/persons/:id", (req, res) => {
-    id = req.params.id;
-    foundPerson = phonebook.find(p => p.id === id);
-    if(!foundPerson) {
-        return res.status(400).json({ 
-            error: 'person doesnt exist in phonebook'
-         })
-    }
-
-    res.json(foundPerson)
-    
-})
-
-app.delete("/api/persons/:id", (req, res) => {
-  let id = req.params.id
-  phonebook = phonebook.filter(p => p.id !== id)
-  res.status(204).send(`Phonebook entry: ${id} has been deleted`)
-})
-
 
 app.post("/api/persons", (req, res) => {
     body = req.body
@@ -88,21 +90,36 @@ app.post("/api/persons", (req, res) => {
     if(!body) {
       return res.status(404).json({error: "missing content body"})
     }
-    let id = generateId(99999, 1000)
-    
-    let newPerson = 
-    {
-      id,
-      ...body
-    }
 
-    phonebook.push(newPerson)
-    res.json(newPerson)
-  
+    
+    
+    let newPerson = new peopleDb({
+      name: body.name,
+      phoneNumber: body.number,
+    })
+
+    newPerson.save().then(result => {
+      res.json(result)
+    })  
 })
 
 
 morgan.token('type', function (req, res) { return req.body})
+
+
+let errorHandler = (error, req, res, next) => { 
+  console.error(error.message); // error is an object with lots of properties like message, name
+
+  if(error.name === "CastError"){
+    return res.status(400).send({ error: 'malformatted id' });
+  }
+
+  next(error)
+}
+
+
+
+app.use(errorHandler)
 
 app.listen(PORT, () => {
     console.log(`listening on port: ${PORT}`)

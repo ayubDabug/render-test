@@ -18,8 +18,21 @@ console.log("successfully connected to mongodb server")
 })
 
 const peopleSchema = new mongoose.Schema({
-    name: String,
-    phoneNumber: String,
+    name: {
+      type: String,
+      required: true,
+      minLength: 3
+    },
+    phoneNumber: {
+  type: String,
+  required: [true, 'phone number is required'],
+  validate: {
+    validator: function (v) {
+      return /^\d{2,3}-\d+$/.test(v);
+    },
+    message: props => `${props.value} is not a valid phone number!`,
+  },
+},
 })
 
 

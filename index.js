@@ -84,12 +84,8 @@ app.put("/api/persons/:id", (req, res, next) => {
   .catch(error => next(error))
 })
 
-app.post("/api/persons", (req, res) => {
+app.post("/api/persons", (req, res, error) => {
     body = req.body
-
-    if(!body) {
-      return res.status(404).json({error: "missing content body"})
-    }
 
     
     
@@ -101,6 +97,7 @@ app.post("/api/persons", (req, res) => {
     newPerson.save().then(result => {
       res.json(result)
     })  
+    .catch(error => next(error))
 })
 
 
